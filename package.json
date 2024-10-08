@@ -1,0 +1,19 @@
+{
+  "name": "dev-camper-backend-api",
+  "version": "1.0.0",
+  "description": "full backend practice project",
+  "main": "server.js",
+  "scripts": {
+    "start": "NODE_ENV=producton nodemon server",
+    "dev": "nodemon server"
+  },
+  "author": "Zubair Yahaya Vatsa",
+  "license": "MIT",
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0"
+  }
+}
