@@ -1,40 +1,92 @@
+const Bootcamp = require('../models/Bootcamp');
+const ErrorResponse = require('../utils/errorResponse');
+const asyncHandler = require('../middleware/async');
+const geocoder = require('../utils/geocoder');
+
 //@desc     Get all bootcamps
 //@route    GET /api/v1/bootcamps
 //@access   Public
-exports.getBootcamps = (req, res, next) => {
-  res.status(200).json({ success: true, msg: 'show all bootcamps' });
-};
+exports.getBootcamps = asyncHandler(async (req, res, next) => {
+  const bootcamps = await Bootcamp.find();
+  res
+    .status(200)
+    .json({ success: true, count: bootcamps.length, data: bootcamps });
+});
+
+//@desc     Get bootcamp within a  radius
+//@route    GET /api/v1/bootcamps/radius/:zipcode/:distance
+//@access   Private
+exports.getBootcampsInRadius = asyncHandler(async (req, res, next) => {
+  const { zipcode, distance } = req.params;
+  const loc = await geocoder.geocode(zipcode);
+  const lng = loc[0].longitude;
+  const lat = loc[0].latitude;
+  const earthRadiusInMiles = 3963.2;
+  const radianDistance = distance / earthRadiusInMiles;
+
+  const bootcamps = await Bootcamp.find({
+    location: { $geoWithin: { $centerSphere: [[lng, lat], radianDistance] } },
+  });
+  res
+    .status(200)
+    .json({ success: true, count: bootcamps.length, data: bootcamps });
+});
 
 //@desc     Post bootcamps
 //@route    POST /api/v1/bootcamps
 //@access   Private
-exports.createBootcamp = (req, res, next) => {
-  res.status(200).json({ success: true, msg: 'create bootcamps' });
-};
+exports.createBootcamp = asyncHandler(async (req, res, next) => {
+  console.log(req.body);
+  const bootcamp = await Bootcamp.create(req.body);
+  res.status(201).json({ success: true, data: bootcamp });
+});
 
 //@desc     Get bootcamp
 //@route    GET /api/v1/bootcamps/id
 //@access   Private
-exports.getBootcamp = (req, res, next) => {
-  res
-    .status(200)
-    .json({ success: true, msg: `get bootcamp ${req.params.id}` });
-};
+exports.getBootcamp = asyncHandler(async (req, res, next) => {
+  const bootcamp = await Bootcamp.findById(req.params.id);
+  if (!bootcamp) {
+    return res.status(404).json({ success: false });
+  }
+  res.status(200).json({ success: true, data: bootcamp });
+});
 
 //@desc     Update bootcamp
 //@route    PUT /api/v1/bootcamps/id
 //@access   Private
-exports.updateBootcamp = (req, res, next) => {
-  res
-    .status(200)
-    .json({ success: true, msg: `update bootcamp ${req.params.id}` });
-};
+exports.updateBootcamp = asyncHandler(async (req, res, next) => {
+  const bootcamp = await Bootcamp.findByIdAndUpdate(req.params.id, req.body, {
+    new: true,
+    runValidators: true,
+  });
+  if (!bootcamp) {
+    return next(
+      new ErrorResponse(`Bootcamp not found with id of ${req.params.id}`, 404)
+    );
+  }
+  res.status(200).json({ success: true, data: bootcamp });
+});
 
 //@desc     Delete bootcamp
 //@route    DELETE /api/v1/bootcamps/id
 //@access   Private
-exports.deleteBootcamp = (req, res, next) => {
-  res
-    .status(200)
-    .json({ success: true, msg: `delete bootcamp ${req.params.id}` });
-};
+exports.deleteBootcamp = asyncHandler(async (req, res, next) => {
+  const bootcamp = await Bootcamp.findByIdAndDelete(req.params.id);
+  if (!bootcamp) {
+    return res.status(404).json({ success: false });
+  }
+  res.status(200).json({ success: true, data: {} });
+});
+
+// exports.deleteBootcamp = async (req, res, next) => {
+//   try {
+//     const bootcamp = await Bootcamp.findByIdAndDelete(req.params.id);
+//     if (!bootcamp) {
+//       return res.status(404).json({ success: false });
+//     }
+//     res.status(200).json({ success: true, data: {} });
+//   } catch (error) {
+//     next(error);
+//   }
+// };
