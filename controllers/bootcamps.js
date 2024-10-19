@@ -8,13 +8,33 @@ const geocoder = require('../utils/geocoder');
 //@access   Public
 exports.getBootcamps = asyncHandler(async (req, res, next) => {
   let query;
-  let queryString = JSON.stringify(req.query);
+  const copiedQuery = { ...req.query };
+  const fields = ['select', 'sort', 'page', 'limit'];
+  fields.forEach((param) => delete copiedQuery[param]);
+
+  let queryString = JSON.stringify(copiedQuery);
   queryString = queryString.replace(
     /\b(lt|lte|gt|gte|eq|in)\b/g,
     (match) => `$${match}`
   );
-  query = JSON.parse(queryString);
-  const bootcamps = await Bootcamp.find(query);
+  query = Bootcamp.find(JSON.parse(queryString));
+  if (req.query.select) {
+    const selectedFields = req.query.select.split(',').join(' ');
+    query = query.select(selectedFields);
+  }
+
+  if (req.query.sort) {
+    const sortBy = req.query.sort.split(',').join(' ');
+    query = query.sort(sortBy);
+  } else {
+    query = query.sort('createdAt');
+  }
+
+  const page = parseInt(req.query.page, 10) || 1;
+  const limit = parseInt(req.query.limit, 10) || 10;
+  const skip = (page - 1) * limit;
+  query = query.skip(skip).limit(limit);
+  const bootcamps = await query;
   res
     .status(200)
     .json({ success: true, count: bootcamps.length, data: bootcamps });
