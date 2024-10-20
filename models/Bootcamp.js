@@ -106,7 +106,6 @@ BootcampSchema.pre('save', function (next) {
 //goecode & locate location field
 BootcampSchema.pre('save', async function (next) {
   const loc = await geocoder.geocode(this.address);
-  console.log(loc[0]);
   this.location = {
     type: 'Point',
     coordinates: [loc[0].longitude, loc[0].latitude],
