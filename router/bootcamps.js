@@ -9,6 +9,10 @@ const {
   getBootcampsInRadius,
 } = require('../controllers/bootcamps');
 
+// include other resource routes with reference to bootcamp
+const courseRouter = require('./courses');
+router.use('/:bootcampId/courses', courseRouter);
+
 router.route('/').get(getBootcamps).post(createBootcamp);
 router.route('/radius/:zipcode/:distance').get(getBootcampsInRadius);
 router

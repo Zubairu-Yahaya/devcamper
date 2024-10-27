@@ -1,6 +1,9 @@
 const express = require('express');
 const dotenv = require('dotenv');
 const bootcamps = require('./router/bootcamps');
+const courses = require('./router/courses');
+const fileUpload = require('node-fileupload')
+
 const connectDB = require('./config/db');
 // const logger = require('./middleware/logger')
 const morgan = require('morgan');
@@ -18,8 +21,11 @@ if (process.env.NODE_ENV == 'development') {
   app.use(morgan('dev'));
 }
 
+app.use(fileUpload())
 app.use('/api/v1/bootcamps', bootcamps);
-app.use(errorHandler);//this must come after the line above it
+app.use('/api/v1/courses', courses);
+
+app.use(errorHandler); //this must come after the line above it
 
 const PORT = process.env.PORT || 5500;
 const server = app.listen(

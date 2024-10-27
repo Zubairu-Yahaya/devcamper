@@ -17,7 +17,7 @@ exports.getBootcamps = asyncHandler(async (req, res, next) => {
     /\b(lt|lte|gt|gte|eq|in)\b/g,
     (match) => `$${match}`
   );
-  query = Bootcamp.find(JSON.parse(queryString));
+  query = Bootcamp.find(JSON.parse(queryString)).populate('courses');
   if (req.query.select) {
     const selectedFields = req.query.select.split(',').join(' ');
     query = query.select(selectedFields);
@@ -35,9 +35,9 @@ exports.getBootcamps = asyncHandler(async (req, res, next) => {
   const startIndex = (page - 1) * limit;
   const endIndex = page * limit;
   const totalDocument = await Bootcamp.countDocuments({});
-  
+
   query = query.skip(startIndex).limit(limit);
-  
+
   const bootcamps = await query;
   const pagination = {};
 
@@ -53,14 +53,12 @@ exports.getBootcamps = asyncHandler(async (req, res, next) => {
       limit,
     };
   }
-  res
-    .status(200)
-    .json({
-      success: true,
-      count: bootcamps.length,
-      pagination: pagination,
-      data: bootcamps,
-    });
+  res.status(200).json({
+    success: true,
+    count: bootcamps.length,
+    pagination: pagination,
+    data: bootcamps,
+  });
 });
 
 // //@desc     Get all bootcamps
@@ -106,9 +104,11 @@ exports.createBootcamp = asyncHandler(async (req, res, next) => {
 //@access   Private
 exports.getBootcamp = asyncHandler(async (req, res, next) => {
   const bootcamp = await Bootcamp.findById(req.params.id);
-  if (!bootcamp) {
-    return res.status(404).json({ success: false });
-  }
+   if (!bootcamp) {
+     return next(
+       new ErrorResponse(`Bootcamp not found with id of ${req.params.id}`, 404)
+     );
+   }
   res.status(200).json({ success: true, data: bootcamp });
 });
 
@@ -132,10 +132,13 @@ exports.updateBootcamp = asyncHandler(async (req, res, next) => {
 //@route    DELETE /api/v1/bootcamps/id
 //@access   Private
 exports.deleteBootcamp = asyncHandler(async (req, res, next) => {
-  const bootcamp = await Bootcamp.findByIdAndDelete(req.params.id);
+  const bootcamp = await Bootcamp.deleteOne({_id: req.params.id});
+
   if (!bootcamp) {
-    return res.status(404).json({ success: false });
-  }
+ return next(
+   new ErrorResponse(`No Bootcamp found with id of ${req.params.id}`, 404)
+ );  }
+
   res.status(200).json({ success: true, data: {} });
 });
 

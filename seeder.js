@@ -34,8 +34,8 @@ const importData = async () => {
 // Import data in db
 const deleteData = async () => {
   try {
-    await Bootcamp.deleteMany();
-    await Course.deleteMany();
+    await Bootcamp.deleteMany({});
+    await Course.deleteMany({});
     console.log('Data destroyed....'.red.inverse);
     process.exit();
   } catch (error) {
