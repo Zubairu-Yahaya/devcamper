@@ -1,8 +1,11 @@
+const path = require('node:path');
 const express = require('express');
 const dotenv = require('dotenv');
 const bootcamps = require('./router/bootcamps');
 const courses = require('./router/courses');
-const fileUpload = require('node-fileupload')
+const auth = require('./router/auth');
+
+const fileUpload = require('express-fileupload');
 
 const connectDB = require('./config/db');
 // const logger = require('./middleware/logger')
@@ -21,9 +24,18 @@ if (process.env.NODE_ENV == 'development') {
   app.use(morgan('dev'));
 }
 
-app.use(fileUpload())
+app.use(
+  fileUpload({
+    // limits: {
+    //   fileSize: process.env.MAX_FILE_UPLOAD_SIZE,
+    // },
+    // abortOnLimit: true,
+  })
+);
+app.use(express.static(path.join(__dirname, 'public')));
 app.use('/api/v1/bootcamps', bootcamps);
 app.use('/api/v1/courses', courses);
+app.use('/api/v1/auth/', auth)
 
 app.use(errorHandler); //this must come after the line above it
 
