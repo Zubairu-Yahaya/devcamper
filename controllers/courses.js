@@ -5,7 +5,8 @@ const ErrorResponse = require('../utils/errorResponse');
 const asyncHandler = require('../middleware/async');
 
 //@desc     Get all courses
-//@route    GET /api/v1/bootamps/:bootcampId/courses
+//route     GET /api/v1/reviews
+//@route    GET /api/v1/bootamps/:bootcampId/reviews
 //@access   Public
 
 exports.getCourses = asyncHandler(async (req, res, next) => {
@@ -48,6 +49,14 @@ exports.addCourse = asyncHandler(async (req, res, next) => {
       )
     );
   }
+  if (bootcamp.user.toString() !== req.user.id && req.user.role !== 'admin') {
+    return next(
+      new ErrorResponse(
+        `User with ID:  ${req.user.id} is not permitted to add course to bootcamp ${bootcamp.id}`,
+        403
+      )
+    );
+  }
   const course = await Course.create(req.body);
   res.status(201).json({ success: true, data: course });
 });
@@ -56,11 +65,19 @@ exports.addCourse = asyncHandler(async (req, res, next) => {
 //@route    PUT /api/v1/course/id
 //@access   Private
 exports.updateCourse = asyncHandler(async (req, res, next) => {
-  const course = await Course.findById(req.params.id).exec();
+  let course = await Course.findById(req.params.id).exec();
 
   if (!course) {
     return next(
       new ErrorResponse(`No course found with id of ${req.params.id}`, 404)
+    );
+  }
+  if (course.user.toString() !== req.user.id && req.user.role !== 'admin') {
+    return next(
+      new ErrorResponse(
+        `User with ID:  ${req.user.id} is not permitted to update this course`,
+        403
+      )
     );
   }
   course = await Course.findByIdAndUpdate(req.params.id, req.body, {
@@ -80,6 +97,14 @@ exports.deleteCourse = asyncHandler(async (req, res, next) => {
   if (!course) {
     return next(
       new ErrorResponse(`No course found with id of ${req.params.id}`, 404)
+    );
+  }
+  if (course.user.toString() !== req.user.id && req.user.role !== 'admin') {
+    return next(
+      new ErrorResponse(
+        `User with ID:  ${req.user.id} is not permitted to delete this course`,
+        403
+      )
     );
   }
   await Course.deleteOne({ _id: req.params.id });

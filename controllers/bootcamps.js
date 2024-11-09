@@ -44,7 +44,20 @@ exports.getBootcampsInRadius = asyncHandler(async (req, res, next) => {
 //@route    POST /api/v1/bootcamps
 //@access   Private
 exports.createBootcamp = asyncHandler(async (req, res, next) => {
-  console.log(req.body);
+  req.body.user = req.user.id;
+  const publishedBootcamp = await Bootcamp.findOne({ user: req.user.id });
+
+  console.log('published: ' + publishedBootcamp);
+
+  if (publishedBootcamp && req.user.role !== 'admin') {
+    return next(
+      new ErrorResponse(
+        `The user with ID ${req.user.id} has already published a bootcamp`,
+        400
+      )
+    );
+  }
+
   const bootcamp = await Bootcamp.create(req.body);
   res.status(201).json({ success: true, data: bootcamp });
 });
@@ -66,15 +79,34 @@ exports.getBootcamp = asyncHandler(async (req, res, next) => {
 //@route    PUT /api/v1/bootcamps/id
 //@access   Private
 exports.updateBootcamp = asyncHandler(async (req, res, next) => {
-  const bootcamp = await Bootcamp.findByIdAndUpdate(req.params.id, req.body, {
-    new: true,
-    runValidators: true,
-  });
+  let bootcamp = await Bootcamp.findById(req.params.id); 
   if (!bootcamp) {
     return next(
       new ErrorResponse(`Bootcamp not found with id of ${req.params.id}`, 404)
     );
   }
+  // make sure the bootcamp has an owner
+  if (!bootcamp.user) {
+    return next(
+      new ErrorResponse(
+        `This bootcamp must have on owner before it can be updated`,
+        400
+      )
+    );
+  }
+  // make sure user is the bootcamp owner
+  if (bootcamp.user.toString() !== req.user.id && req.user.role !== 'admin') {
+    return next(
+      new ErrorResponse(
+        `User with ID:  ${req.user.id} is not permitted to update this bootcamp`,
+        403
+      )
+    );
+  }
+  bootcamp = await Bootcamp.findByIdAndUpdate(req.params.id, req.body, {
+    new: true,
+    runValidators: true,
+  });
   res.status(200).json({ success: true, data: bootcamp });
 });
 
@@ -82,14 +114,22 @@ exports.updateBootcamp = asyncHandler(async (req, res, next) => {
 //@route    DELETE /api/v1/bootcamps/id
 //@access   Private
 exports.deleteBootcamp = asyncHandler(async (req, res, next) => {
-  const bootcamp = await Bootcamp.deleteOne({ _id: req.params.id });
+  let bootcamp = await Bootcamp.findById(req.params.id);
 
   if (!bootcamp) {
     return next(
       new ErrorResponse(`No Bootcamp found with id of ${req.params.id}`, 404)
     );
   }
-
+  if (bootcamp.user.toString() !== req.user.id && req.user.role !== 'admin') {
+    return next(
+      new ErrorResponse(
+        `User with ID:  ${req.user.id} is not permitted to delete this bootcamp`,
+        403
+      )
+    );
+  }
+  bootcamp = await Bootcamp.deleteOne({ _id: req.params.id });
   res.status(200).json({ success: true, data: {} });
 });
 
@@ -102,6 +142,14 @@ exports.uploadBootcampPhoto = asyncHandler(async (req, res, next) => {
   if (!bootcamp) {
     return next(
       new ErrorResponse(`No Bootcamp found with id of ${req.params.id}`, 404)
+    );
+  }
+  if (bootcamp.user.toString() !== req.user.id && req.user.role !== 'admin') {
+    return next(
+      new ErrorResponse(
+        `User with ID:  ${req.user.id} is not permitted to update this bootcamp`,
+        403
+      )
     );
   }
   // photo upload logic
