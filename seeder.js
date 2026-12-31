@@ -58,8 +58,17 @@ const deleteData = async () => {
 };
 
 if (process.argv[2] === '-i') {
-  importData();
+  await importData();
 }
 if (process.argv[2] === '-d') {
-  deleteData();
+  if(process.env.NODE_ENV === 'production') {
+    console.log('NODE_ENV=production, refusing to delete database...');
+    process.exit(1);
+  }
+  await deleteData();
+
 }
+
+
+await mongoose.disconnect();
+process.exit(0);

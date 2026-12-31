@@ -5,7 +5,10 @@
   "main": "server.js",
   "scripts": {
     "start": "NODE_ENV=producton nodemon server",
-    "dev": "nodemon server"
+    "dev": "nodemon server",
+    "seed:import": "node seeder.js -i",
+    "seed:delete": "node seeder.js -d",
+    "seed:refresh": "node seeder.js -d && node seeder.js -i"
   },
   "author": "Zubair Yahaya Vatsa",
   "license": "MIT",
