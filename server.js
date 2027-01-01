@@ -83,11 +83,3 @@ process.on('unhandledRejection', (err, Promise) => {
   console.log(`Error: ${err.message}`.red);
   server.close(() => process.exit(1));
 });
-
-//package-json alternate settings
-//"start": "NODE_OPTIONS='--network-family-autoselection-attempt-timeout=500' NODE_ENV=producton nodemon server",
-//"dev": "NODE_OPTIONS='--network-family-autoselection-attempt-timeout=500' nodemon server",
-
-//disable ipv6 temporarily
-// sudo sysctl -w net.ipv6.conf.all.disable_ipv6=0
-// sudo sysctl -w net.ipv6.conf.default.disable_ipv6=0
