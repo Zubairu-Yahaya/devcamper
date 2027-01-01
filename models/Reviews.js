@@ -60,9 +60,11 @@ ReviewSchema.statics.getAverageRating = async function (bootcampId) {
 };
 
 // Call getAverageRating after save
-ReviewSchema.post('save', function () {
-  this.constructor.getAverageRating(this.bootcamp);
+ReviewSchema.post('save', async function () {
+  await this.constructor.getAverageRating(this.bootcamp);
 });
+
+
 
 // Call getAverageRating before remove
 ReviewSchema.pre('deleteOne', async function () {

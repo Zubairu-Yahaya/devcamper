@@ -1,74 +1,67 @@
 const fs = require('fs');
 const mongoose = require('mongoose');
-const colors = require('colors');
+require('colors'); // side-effect: patches String.prototype
 const dotenv = require('dotenv');
+const dns = require('node:dns');
+
 const Bootcamp = require('./models/Bootcamp');
-const Course = require('./models/Course');
-const User = require('./models/User');
-const Review = require('./models/Reviews')
+const Course   = require('./models/Course');
+const User     = require('./models/User');
+const Review   = require('./models/Reviews');
+
+// Prefer IPv4 on this NAT64 network (see note at the bottom)
+dns.setDefaultResultOrder('ipv4first');
 
 // Load env variables
 dotenv.config({ path: './config/config.env' });
 
-mongoose.connect(process.env.MONGO_LOCAL_URI);
+// Read JSON files
+const bootcamps = JSON.parse(fs.readFileSync(`${__dirname}/_data/bootcamps.json`, 'utf-8'));
+const courses   = JSON.parse(fs.readFileSync(`${__dirname}/_data/courses.json`, 'utf-8'));
+const users     = JSON.parse(fs.readFileSync(`${__dirname}/_data/users.json`, 'utf-8'));
+const reviews   = JSON.parse(fs.readFileSync(`${__dirname}/_data/reviews.json`, 'utf-8'));
 
-// Read Json File
-const bootcamps = JSON.parse(
-  fs.readFileSync(`${__dirname}/_data/bootcamps.json`, 'utf-8')
-);
-const courses = JSON.parse(
-  fs.readFileSync(`${__dirname}/_data/courses.json`, 'utf-8')
-);
-const users = JSON.parse(
-  fs.readFileSync(`${__dirname}/_data/users.json`, 'utf-8')
-);
-const reviews = JSON.parse(
-  fs.readFileSync(`${__dirname}/_data/reviews.json`, 'utf-8')
-);
-
-// Import data in db
+// Import data into db — NO disconnect/exit here; let the caller own lifecycle
 const importData = async () => {
-  try {
-    await Bootcamp.create(bootcamps);
-    await Course.create(courses);
-    await User.create(users);
-    await Review.create(reviews);
-
-
-    console.log('Data imported....'.green.inverse);
-    process.exit();
-  } catch (error) {
-    console.error(`Error Seeding data: ${error}`);
-  }
+  await Bootcamp.create(bootcamps);
+  await Course.create(courses);
+  await User.create(users);
+  await Review.create(reviews);
+  console.log('Data imported....'.green.inverse);
 };
 
-// Import data in db
+// Delete data from db
 const deleteData = async () => {
-  try {
-    await Bootcamp.deleteMany({});
-    await Course.deleteMany({});
-    await User.deleteMany({});
-    await Review.deleteMany({})
-
-    console.log('Data destroyed....'.red.inverse);
-    process.exit();
-  } catch (error) {
-    console.error(`Error destroying seeded data: ${error}`);
-  }
+  await Review.deleteMany({});   // dependents first
+  await Course.deleteMany({});
+  await User.deleteMany({});
+  await Bootcamp.deleteMany({});
+  console.log('Data destroyed....'.red.inverse);
 };
 
-if (process.argv[2] === '-i') {
-  await importData();
-}
-if (process.argv[2] === '-d') {
-  if(process.env.NODE_ENV === 'production') {
-    console.log('NODE_ENV=production, refusing to delete database...');
-    process.exit(1);
+// Single entry point that owns connect → work → disconnect
+(async () => {
+  try {
+    await mongoose.connect(process.env.MONGO_LOCAL_URI);
+
+    const flag = process.argv[2];
+
+    if (flag === '-i') {
+      await importData();
+    } else if (flag === '-d') {
+      if (process.env.NODE_ENV === 'production') {
+        console.error('NODE_ENV=production, refusing to delete database...');
+        process.exitCode = 1;
+        return;
+      }
+      await deleteData();
+    } else {
+      console.log('Usage: node seeder.js -i | -d');
+    }
+  } catch (err) {
+    console.error(`Seeder failed: ${err.message}`);
+    process.exitCode = 1;
+  } finally {
+    await mongoose.disconnect();
   }
-  await deleteData();
-
-}
-
-
-await mongoose.disconnect();
-process.exit(0);
+})();

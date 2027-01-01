@@ -112,22 +112,70 @@ BootcampSchema.pre('save', function (next) {
   this.slug = slugify(this.name, { lower: true });
   next();
 });
-//goecode & locate location field
+// Geocode & locate location field
 BootcampSchema.pre('save', async function (next) {
-  const loc = await geocoder.geocode(this.address);
-  this.location = {
-    type: 'Point',
-    coordinates: [loc[0].longitude, loc[0].latitude],
-    formattedAddress: loc[0].formattedAddress,
-    street: loc[0].streetName,
-    city: loc[0].city,
-    state: loc[0].stateCode,
-    zipcode: loc[0].zipcode,
-    country: loc[0].countryCode,
-  };
-  this.address = undefined;
-  next();
+    // Skip if address wasn't provided or didn't change
+    if (!this.isModified('address') || !this.address) {
+        return next();
+    }
+
+    try {
+        const loc = await geocoder.geocode(this.address);
+
+        // 1. Empty / unexpected result — geocoder returns [] when nothing matched
+        if (!Array.isArray(loc) || loc.length === 0) {
+            return next(
+                new Error(`Geocoding returned no results for address: "${this.address}"`)
+            );
+        }
+
+        const result = loc[0];
+
+        // 2. Partial result — guard against missing coordinates
+        if (result.latitude == null || result.longitude == null) {
+            return next(
+                new Error(`Geocoding result missing coordinates for address: "${this.address}"`)
+            );
+        }
+
+        this.location = {
+            type: 'Point',
+            coordinates: [result.longitude, result.latitude],
+            formattedAddress: result.formattedAddress,
+            street: result.streetName,
+            city: result.city,
+            state: result.stateCode,
+            zipcode: result.zipcode,
+            country: result.countryCode,
+        };
+
+        // Only wipe the raw address after a successful geocode
+        this.address = undefined;
+        next();
+    } catch (err) {
+        // 3. Network error, invalid API key, rate limit, etc.
+        console.error('Full error:', err);
+        console.error('Cause:', err.cause ?? err);
+        throw err;
+        // next(new Error(`Geocoding failed for address "${this.address}": ${err.message}`));
+    }
 });
+// //goecode & locate location field
+// BootcampSchema.pre('save', async function (next) {
+//   const loc = await geocoder.geocode(this.address);
+//   this.location = {
+//     type: 'Point',
+//     coordinates: [loc[0].longitude, loc[0].latitude],
+//     formattedAddress: loc[0].formattedAddress,
+//     street: loc[0].streetName,
+//     city: loc[0].city,
+//     state: loc[0].stateCode,
+//     zipcode: loc[0].zipcode,
+//     country: loc[0].countryCode,
+//   };
+//   this.address = undefined;
+//   next();
+// });
 // cascade delete resourses when bootcamp is deleted
 BootcampSchema.pre('deleteOne', async function (next) {
   const bootcamp = await this.model.findOne(this.getQuery());
